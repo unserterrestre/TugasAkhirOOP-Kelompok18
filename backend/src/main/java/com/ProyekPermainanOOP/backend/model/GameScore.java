@@ -9,8 +9,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Entity
-@Table(name = "game_scores", uniqueConstraints =
-        @UniqueConstraint(name = "uk_score_player_request", columnNames = {"player_id", "request_id"}))
+@Table(name = "game_scores", uniqueConstraints = @UniqueConstraint(name = "uk_score_player_request", columnNames = {"player_id", "request_id"}))
 public class GameScore {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

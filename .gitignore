@@ -1,2 +1,20 @@
 /.gradle/
 /build/
+/wrapper/dists/
+
+# Gradle generated caches
+/caches/
+/daemon/
+/native/
+/notifications/
+/.tmp/
+**/build/
+
+# Local database
+**/data/*.mv.db
+**/data/*.lock.db
+**/data/*.trace.db
+
+# Local environment and archives
+*.log
+/backend/backend.zip

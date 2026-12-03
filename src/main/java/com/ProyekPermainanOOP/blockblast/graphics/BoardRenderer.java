@@ -17,7 +17,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
 
 public class BoardRenderer implements Disposable {
-
     public static final float VIEW_W = BoardMetrics.VIEW_W;
     public static final float VIEW_H = BoardMetrics.VIEW_H;
     public static final int GRID_SIZE = BoardMetrics.GRID_SIZE;

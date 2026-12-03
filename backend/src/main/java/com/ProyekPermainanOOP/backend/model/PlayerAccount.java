@@ -9,7 +9,6 @@ import jakarta.validation.constraints.Size;
 @Entity
 @Table(name = "players")
 public class PlayerAccount {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
