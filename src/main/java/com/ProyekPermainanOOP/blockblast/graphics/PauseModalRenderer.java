@@ -9,7 +9,6 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 public class PauseModalRenderer {
-
     private static final Color EXIT_RED = new Color(0.92f, 0.28f, 0.30f, 1f);
     private static final Color EXIT_BG_TOP = new Color(0.28f, 0.08f, 0.10f, 0.96f);
     private static final Color EXIT_BG_BOTTOM = new Color(0.16f, 0.04f, 0.06f, 0.98f);

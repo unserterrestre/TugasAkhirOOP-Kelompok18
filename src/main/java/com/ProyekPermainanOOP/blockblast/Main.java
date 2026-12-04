@@ -20,10 +20,13 @@ import com.ProyekPermainanOOP.blockblast.model.PusakaCompendium;
 import com.ProyekPermainanOOP.blockblast.model.SpecialTileType;
 import com.ProyekPermainanOOP.blockblast.scoring.ScoreManager;
 import com.ProyekPermainanOOP.blockblast.tray.BlockTray;
+import com.ProyekPermainanOOP.blockblast.backend.BackendFacade;
+import com.ProyekPermainanOOP.blockblast.graphics.AccountOverlay;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.math.MathUtils;
@@ -31,7 +34,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 
 public class Main extends ApplicationAdapter {
-
     private static final float GAME_WIDTH = 720f;
     private static final float GAME_HEIGHT = 1000f;
     private static final int STARTING_LIVES = 3;
@@ -62,6 +64,7 @@ public class Main extends ApplicationAdapter {
     private float gameTimerSeconds;
     private boolean inMainMenu;
     private boolean gameOver;
+    private AccountOverlay accountOverlay;
     private boolean gamePaused;
     private boolean compendiumOpen;
     private int undoRemaining;
@@ -79,6 +82,11 @@ public class Main extends ApplicationAdapter {
         blockTray = new BlockTray(board);
         dragDropManager = new DragDropManager();
         scoreManager = ScoreManager.getInstance();
+        accountOverlay = new AccountOverlay(viewport, new BackendFacade(), () -> {
+            inMainMenu = true;
+            gamePaused = false;
+            dragDropManager.cancelDrag();
+        });
         musicPlayer = new BackgroundMusicPlayer();
         soundManager = SoundEffectManager.getInstance();
         localization = LocalizationManager.getInstance();
@@ -132,12 +140,7 @@ public class Main extends ApplicationAdapter {
 
         if (!inMainMenu) {
             restartGame();
-            boardRenderer.spawnFloatingText(
-                    "MODE: " + localization.getModeName(currentMode),
-                    BoardRenderer.BOARD_X + 180f,
-                    BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f + 40f,
-                    Color.GOLD
-            );
+            boardRenderer.spawnFloatingText("MODE: " + localization.getModeName(currentMode), BoardRenderer.BOARD_X + 180f, BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f + 40f, Color.GOLD);
         }
     }
 
@@ -155,11 +158,7 @@ public class Main extends ApplicationAdapter {
         undoRemaining--;
         soundManager.playUndoSound();
 
-        boardRenderer.spawnFloatingText(
-                "BATAL!",
-                BoardRenderer.BOARD_X + 260f,
-                BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f,
-                Color.CYAN
+        boardRenderer.spawnFloatingText("BATAL!", BoardRenderer.BOARD_X + 260f, BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f, Color.CYAN
         );
     }
 
@@ -178,9 +177,12 @@ public class Main extends ApplicationAdapter {
     }
 
     private void setupInputProcessor() {
-        Gdx.input.setInputProcessor(new InputAdapter() {
+        Gdx.input.setInputProcessor(new InputMultiplexer(accountOverlay.input(), new InputAdapter() {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                if (accountOverlay.isFormOpen()) {
+                    return true;
+                }
                 Vector2 worldPos = viewport.unproject(new Vector2(screenX, screenY));
 
                 if (localization.isLanguageMenuOpen()) {
@@ -291,13 +293,7 @@ public class Main extends ApplicationAdapter {
 
                 dragDropManager.updateDragPosition(worldPos.x, worldPos.y, board);
                 if (placedBlock != null && dragDropManager.isPreviewValid()) {
-                    PlaceBlockCommand pendingCommand = new PlaceBlockCommand(
-                            board,
-                            blockTray,
-                            scoreManager.getCurrentScore(),
-                            scoreManager.getComboMultiplier(),
-                            questClearedCount
-                    );
+                    PlaceBlockCommand pendingCommand = new PlaceBlockCommand(board, blockTray, scoreManager.getCurrentScore(), scoreManager.getComboMultiplier(), questClearedCount);
 
                     if (board.placeBlock(placedBlock, dragDropManager.getPreviewRow(), dragDropManager.getPreviewCol())) {
                         dragDropManager.cancelDrag();
@@ -311,7 +307,7 @@ public class Main extends ApplicationAdapter {
                         // Achievement: pemecah baris
                         achievementManager.onLinesCleared(clearResult.getLinesCleared());
 
-                        int basePoints = placedBlock.getCellCount() * 10 + clearResult.getLinesCleared() * 150;
+                        int basePoints = placedBlock.getCellCount()*10 + clearResult.getLinesCleared() * 150;
                         int prevScore = scoreManager.getCurrentScore();
                         scoreManager.addScore(basePoints, clearResult.hasClearedLines());
 
@@ -336,12 +332,7 @@ public class Main extends ApplicationAdapter {
                                 if (clearResult.getSynergyBonusLives() > 0) {
                                     lives = Math.min(STARTING_LIVES, lives + clearResult.getSynergyBonusLives());
                                 }
-                                boardRenderer.spawnFloatingText(
-                                        clearResult.getSynergyName(),
-                                        BoardRenderer.BOARD_X + 110f,
-                                        BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f + 60f,
-                                        Color.GOLD
-                                );
+                                boardRenderer.spawnFloatingText(clearResult.getSynergyName(), BoardRenderer.BOARD_X + 110f, BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f + 60f, Color.GOLD);
                             }
 
                             // Munculkan Ubin Tersegel setiap kelipatan skor 1500
@@ -351,12 +342,7 @@ public class Main extends ApplicationAdapter {
                                     || currentMode == GameMode.MIXED)
                                     && (currentScoreNow / 1500) > (prevScore / 1500)) {
                                 if (board.sealRandomOccupiedTile()) {
-                                    boardRenderer.spawnFloatingText(
-                                            "UBIN TERSEGEL!",
-                                            BoardRenderer.BOARD_X + 200f,
-                                            BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f - 40f,
-                                            Color.ORANGE
-                                    );
+                                    boardRenderer.spawnFloatingText("UBIN TERSEGEL!", BoardRenderer.BOARD_X + 200f, BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f - 40f, Color.ORANGE);
                                 }
                             }
 
@@ -379,12 +365,7 @@ public class Main extends ApplicationAdapter {
                                     questClearedCount = 0;
                                     questGoalCount += 4;
                                     gameTimerSeconds += 25f;
-                                    boardRenderer.spawnFloatingText(
-                                            "MISI SELESAI +1000!",
-                                            BoardRenderer.BOARD_X + 120f,
-                                            BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f + 20f,
-                                            Color.GOLD
-                                    );
+                                    boardRenderer.spawnFloatingText("MISI SELESAI +1000!", BoardRenderer.BOARD_X + 120f, BoardRenderer.BOARD_Y + BoardRenderer.BOARD_PX / 2f + 20f, Color.GOLD);
                                 }
                             }
                         } else {
@@ -411,6 +392,9 @@ public class Main extends ApplicationAdapter {
 
             @Override
             public boolean keyDown(int keycode) {
+                if (accountOverlay.isFormOpen()) {
+                    return true;
+                }
                 if (keycode == Input.Keys.L) {
                     dragDropManager.cancelDrag();
                     compendiumOpen = false;
@@ -540,7 +524,7 @@ public class Main extends ApplicationAdapter {
 
                 return false;
             }
-        });
+        }));
     }
 
     private void handlePauseMenuClick(float x, float y) {
@@ -659,12 +643,12 @@ public class Main extends ApplicationAdapter {
                         Color.SALMON
                 );
                 if (!blockTray.hasAnyValidPlacement(board)) {
-                    gameOver = true;
+                    finishGame();
                 }
             } else {
                 lives = 0;
                 soundManager.playLifeLostSound();
-                gameOver = true;
+                finishGame();
             }
         }
     }
@@ -672,11 +656,23 @@ public class Main extends ApplicationAdapter {
     private void restartGame() {
         dragDropManager.cancelDrag();
         initSessionState();
+        accountOverlay.startRound();
         board.reset();
         blockTray.resetTray(board);
         triggerAllTraySpawnAnimations();
         scoreManager.resetScore();
         checkNoMovesCondition();
+    }
+
+    private void finishGame() {
+        if (gameOver) {
+            return;
+        }
+        gameOver = true;
+        if (!inMainMenu) {
+            dragDropManager.cancelDrag();
+            accountOverlay.finishRound(scoreManager.getCurrentScore());
+        }
     }
 
     @Override
@@ -693,7 +689,7 @@ public class Main extends ApplicationAdapter {
                 gameTimerSeconds -= delta;
                 if (gameTimerSeconds <= 0f) {
                     gameTimerSeconds = 0f;
-                    gameOver = true;
+                    finishGame();
                 }
             }
         }
@@ -726,16 +722,10 @@ public class Main extends ApplicationAdapter {
 
         if (inMainMenu) {
             Vector2 hoverWorld = viewport.unproject(new Vector2(Gdx.input.getX(), Gdx.input.getY()));
-            mainMenuRenderer.render(
-                    viewport.getCamera().combined,
-                    currentMode,
-                    scoreManager.getHighScore(),
-                    hoverWorld.x,
-                    hoverWorld.y,
-                    localization
-            );
+            mainMenuRenderer.render(viewport.getCamera().combined, currentMode, scoreManager.getHighScore(), hoverWorld.x, hoverWorld.y, localization);
 
             if (achievementListOpen) {
+                accountOverlay.draw(false, false);
                 achievementListRenderer.render(viewport.getCamera().combined, achievementManager);
                 return;
             }
@@ -745,11 +735,7 @@ public class Main extends ApplicationAdapter {
                 boardRenderer.drawModalShapes(compendiumOpen, false);
                 boardRenderer.end();
 
-                boardRenderer.drawOverlay(
-                        viewport.getCamera().combined,
-                        worldW,
-                        worldH,
-                        gridSnapshot,
+                boardRenderer.drawOverlay(viewport.getCamera().combined, worldW, worldH, gridSnapshot,
                         blockTray,
                         dragDropManager,
                         scoreManager.getCurrentScore(),
@@ -767,6 +753,9 @@ public class Main extends ApplicationAdapter {
                         compendiumOpen,
                         false
                 );
+                accountOverlay.draw(false, false);
+            } else {
+                accountOverlay.draw(true, false);
             }
             return;
         }
@@ -811,6 +800,11 @@ public class Main extends ApplicationAdapter {
 
         // Achievement popup digambar paling akhir, supaya tampil di atas tampilan game.
         achievementRenderer.render(achievementManager);
+        accountOverlay.draw(false, gameOver && !pausedByModal());
+    }
+
+    private boolean pausedByModal() {
+        return gamePaused || localization.isLanguageMenuOpen() || compendiumOpen;
     }
 
     @Override
@@ -820,6 +814,9 @@ public class Main extends ApplicationAdapter {
 
     @Override
     public void dispose() {
+        if (accountOverlay != null) {
+            accountOverlay.dispose();
+        }
         if (musicPlayer != null) {
             musicPlayer.dispose();
         }

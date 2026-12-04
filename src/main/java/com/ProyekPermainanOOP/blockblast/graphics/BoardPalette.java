@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 public final class BoardPalette {
-
     public static final Color PANEL_TOP = Color.valueOf("0F4736");
     public static final Color PANEL_BOTTOM = Color.valueOf("062119");
     public static final Color EMPTY_TOP = Color.valueOf("1A634C");

@@ -6,7 +6,6 @@ import com.ProyekPermainanOOP.blockblast.model.Board;
 import com.ProyekPermainanOOP.blockblast.tray.BlockTray;
 
 public class DragDropManager {
-
     private static final float DRAG_OFFSET_Y = 75f;
 
     private Block activeBlock;
