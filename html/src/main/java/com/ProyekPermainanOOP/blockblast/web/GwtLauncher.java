@@ -18,8 +18,22 @@ public final class GwtLauncher extends GwtApplication {
 
     @Override
     public ApplicationListener createApplicationListener() {
-        return new Main(apiOrigin(), GwtLauncher::newScoreKey);
+        String origin = apiOrigin();
+        if (!origin.isEmpty()) {
+            warmUpBackend(origin);
+        }
+        return new Main(origin, GwtLauncher::newScoreKey);
     }
+
+    private static native void warmUpBackend(String origin) /*-{
+        $wnd.fetch(origin + '/api/health', {
+            credentials: 'omit',
+            cache: 'no-store',
+            redirect: 'error'
+        })['catch'](function () {
+            // Account requests report connectivity problems when the player uses them.
+        });
+    }-*/;
 
     private static native String newScoreKey() /*-{
         var bytes = new Uint8Array(16);

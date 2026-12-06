@@ -80,7 +80,6 @@ public final class AccountOverlay implements Disposable {
         login = button("Login", () -> openForm(false));
         register = button("Register", () -> openForm(true));
         logout = button("Logout", this::logout);
-        menu.setBounds(85, 655, 550, 58);
         refreshMenu();
         menu.setVisible(false);
         stage.addActor(menu);
@@ -317,15 +316,17 @@ public final class AccountOverlay implements Disposable {
         menu.clearChildren();
         String name = backend.getUsername();
         if (name == null) {
+            menu.setBounds(MainMenuRenderer.PANEL_X, 655, MainMenuRenderer.PANEL_W, 58);
             menu.add(login).size(115, 34).padRight(10);
             menu.add(register).size(115, 34);
             return;
         }
+        menu.setBounds(MainMenuRenderer.BTN_X, MainMenuRenderer.PANEL_Y + 20f, MainMenuRenderer.BTN_W, 62f);
         account.setText("Pemain: " + name);
         account.setEllipsis(true);
-        menu.add(account).width(430);
+        menu.add(account).expandX().fillX().minWidth(0).padRight(12);
         menu.add(logout).size(100, 30).row();
-        menu.add(latest).colspan(2);
+        menu.add(latest).colspan(2).height(24).padTop(4);
     }
 
     private void replaceSecretFields() {
