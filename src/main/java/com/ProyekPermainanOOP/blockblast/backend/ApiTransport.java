@@ -1,76 +1,87 @@
 package com.ProyekPermainanOOP.blockblast.backend;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Net;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.function.Function;
 
 final class ApiTransport {
-    private final URI base;
-    private final HttpClient client = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(4)).build();
+    private static final String UNAVAILABLE = "Server tidak tersedia. Coba lagi.";
+    private final String base;
 
-    ApiTransport() {
-        base = URI.create(System.getProperty("pusaka.api.url", "http://127.0.0.1:8080"));
-        String host = base.getHost();
-        boolean loopback = "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host)
-                || "[::1]".equals(host);
-        if (host == null || base.getUserInfo() != null || !("https".equalsIgnoreCase(base.getScheme())
-                || (loopback && "http".equalsIgnoreCase(base.getScheme())))) {
-            throw new IllegalArgumentException("Gunakan HTTPS untuk server di luar localhost.");
-        }
+    ApiTransport(String base) {
+        this.base = base;
     }
 
-    HttpRequest.Builder request(String path, String authorization) {
-        HttpRequest.Builder request = HttpRequest.newBuilder(base.resolve(path))
-                .timeout(Duration.ofSeconds(8)).header("Accept", "application/json");
+    <T> void send(String path, String authorization, String body, String requestId,
+                  Function<JsonValue, T> decode, ApiCallback<T> callback) {
+        if (base.isEmpty()) {
+            Gdx.app.postRunnable(() -> callback.onFailure("Server akun belum dikonfigurasi."));
+            return;
+        }
+
+        Net.HttpRequest request = new Net.HttpRequest(body == null ? Net.HttpMethods.GET : Net.HttpMethods.POST);
+        request.setUrl(base + path);
+        request.setTimeOut(8000);
+        if (Gdx.app.getType() != com.badlogic.gdx.Application.ApplicationType.WebGL) {
+            request.setFollowRedirects(false);
+        }
+        request.setHeader("Accept", "application/json");
         if (authorization != null) {
-            request.header("Authorization", authorization);
+            request.setHeader("Authorization", authorization);
         }
-        return request;
-    }
+        if (body != null) {
+            request.setHeader("Content-Type", "application/json; charset=UTF-8");
+            request.setContent(body);
+        }
+        if (requestId != null) {
+            request.setHeader("Idempotency-Key", requestId);
+        }
 
-    <T> void send(HttpRequest request, Function<JsonValue, T> decode, ApiCallback<T> callback) {
-        var app = Gdx.app;
-        client.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
-                .whenComplete((response, failure) -> app.postRunnable(() -> {
-                    if (failure != null) {
-                        callback.onFailure("Server tidak tersedia. Coba lagi.");
-                        return;
-                    }
-                    int status = response.statusCode();
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse response) {
+                int status = response.getStatus().getStatusCode();
+                String responseBody = status >= 200 && status < 300 && status != 204
+                        ? response.getResultAsString() : null;
+                Gdx.app.postRunnable(() -> {
                     if (status < 200 || status >= 300) {
-                        callback.onFailure(errorMessage(status, request.uri().getPath()));
+                        callback.onFailure(errorMessage(status, path));
                         return;
                     }
-
                     T result;
                     try {
-                        result = decode.apply(status == 204 ? null : new JsonReader().parse(response.body()));
+                        result = decode.apply(responseBody == null ? null : new JsonReader().parse(responseBody));
                     } catch (RuntimeException invalidResponse) {
                         callback.onFailure("Respons server tidak dapat dibaca.");
                         return;
                     }
                     callback.onSuccess(result);
-                }));
+                });
+            }
+
+            @Override
+            public void failed(Throwable failure) {
+                Gdx.app.postRunnable(() -> callback.onFailure(UNAVAILABLE));
+            }
+
+            @Override
+            public void cancelled() {
+                Gdx.app.postRunnable(() -> callback.onFailure("Permintaan dibatalkan."));
+            }
+        });
     }
 
     private static String errorMessage(int status, String path) {
-        return switch (status) {
-            case 400 -> "Data yang dikirim tidak valid.";
-            case 401 -> path.equals("/api/auth/me")
+        switch (status) {
+            case 400: return "Data yang dikirim tidak valid.";
+            case 401: return path.equals("/api/auth/me")
                     ? "Username atau password salah." : "Sesi akun ditolak. Silakan login kembali.";
-            case 409 -> path.equals("/api/auth/register")
+            case 409: return path.equals("/api/auth/register")
                     ? "Username sudah terdaftar." : "Penyimpanan skor mengalami konflik.";
-            default -> status >= 500 ? "Server tidak tersedia. Coba lagi."
-                    : "Permintaan gagal (HTTP " + status + ").";
-        };
+            default: return  status >= 500 ? UNAVAILABLE : "Permintaan gagal (HTTP " + status + ").";
+        }
     }
 }

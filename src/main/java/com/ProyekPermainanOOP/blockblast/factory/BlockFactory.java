@@ -2,6 +2,7 @@ package com.ProyekPermainanOOP.blockblast.factory;
 
 import com.ProyekPermainanOOP.blockblast.model.Block;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -36,37 +37,6 @@ public class BlockFactory {
             {{0, 1, 1}, {1, 1, 0}},
             {{0, 1, 0}, {1, 1, 1}, {0, 1, 0}}
     };
-
-    private static final int[] PATTERN_WEIGHTS = {
-            16,
-            14,
-            14,
-            10,
-            10,
-            6,
-            6,
-            9,
-            8,
-            8,
-            8,
-            8,
-            6,
-            6,
-            6,
-            5,
-            5,
-            3
-    };
-
-    private static final int TOTAL_WEIGHT;
-
-    static {
-        int sum = 0;
-        for (int weight : PATTERN_WEIGHTS) {
-            sum += weight;
-        }
-        TOTAL_WEIGHT = sum;
-    }
 
     public static int getPatternCount() {
         return PATTERNS.length;
@@ -157,16 +127,8 @@ public class BlockFactory {
         return prepareBlockState(new Block(safePattern, safeTileGrid));
     }
 
-    private static int selectWeightedPatternIndex() {
-        int roll = random.nextInt(TOTAL_WEIGHT);
-        int cumulative = 0;
-        for (int i = 0; i < PATTERN_WEIGHTS.length; i++) {
-            cumulative += PATTERN_WEIGHTS[i];
-            if (roll < cumulative) {
-                return i;
-            }
-        }
-        return PATTERNS.length - 1;
+    private static int selectRandomPatternIndex() {
+        return random.nextInt(PATTERNS.length);
     }
 
     public static int[][] buildTileMapping(int[][] pattern, int tileId) {
@@ -191,7 +153,6 @@ public class BlockFactory {
         for (int r = 0; r < pattern.length; r++) {
             for (int c = 0; c < pattern[r].length; c++) {
                 if (pattern[r][c] != 0) {
-                    // 65% karakter utama, 35% karakter kedua -> tetap mixed tapi gampang di-combo!
                     tileMap[r][c] = (random.nextFloat() < 0.65f) ? primaryId : secondaryId;
                 } else {
                     tileMap[r][c] = 0;
@@ -202,7 +163,7 @@ public class BlockFactory {
     }
 
     public static Block createRandomBlock() {
-        int patternIndex = selectWeightedPatternIndex();
+        int patternIndex = selectRandomPatternIndex();
         int tileId = random.nextInt(TOTAL_MAHJONG_TILES) + 1;
         int[][] pattern = PATTERNS[patternIndex];
 
@@ -212,7 +173,7 @@ public class BlockFactory {
     }
 
     public static Block createMixedTileRandomBlock() {
-        int patternIndex = selectWeightedPatternIndex();
+        int patternIndex = selectRandomPatternIndex();
         int[][] pattern = PATTERNS[patternIndex];
         int[][] mixedGrid = buildMixedTileMapping(pattern);
 
@@ -247,7 +208,7 @@ public class BlockFactory {
     private static int[][] deepCopy(int[][] source) {
         int[][] copy = new int[source.length][];
         for (int i = 0; i < source.length; i++) {
-            copy[i] = source[i].clone();
+            copy[i] = Arrays.copyOf(source[i], source[i].length);
         }
         return copy;
     }

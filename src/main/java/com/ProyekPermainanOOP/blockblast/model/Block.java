@@ -277,7 +277,7 @@ public class Block {
     private static int[][] deepCopy(int[][] source) {
         int[][] copy = new int[source.length][];
         for (int i = 0; i < source.length; i++) {
-            copy[i] = source[i].clone();
+            copy[i] = Arrays.copyOf(source[i], source[i].length);
         }
         return copy;
     }

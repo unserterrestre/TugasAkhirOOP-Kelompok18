@@ -98,7 +98,9 @@ public class HudRenderer {
         bigFont.draw(batch, lives + " / 3", leftX + 20f, livesY + 56f);
 
         int totalSec = Math.max(0, (int) elapsedSeconds);
-        String timeStr = String.format("%02d:%02d", totalSec / 60, totalSec % 60);
+        int minutes = totalSec / 60;
+        int seconds = totalSec % 60;
+        String timeStr = (minutes < 10 ? "0" : "") + minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
         hudFont.setColor(BoardPalette.MINT_ACCENT);
         hudFont.draw(batch, localization.getTimeLabel(), rightX + 20f, topY + BoardMetrics.TIME_CARD_H - 18f);
         bigFont.setColor(Color.WHITE);
