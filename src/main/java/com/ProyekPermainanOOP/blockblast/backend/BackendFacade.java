@@ -1,13 +1,17 @@
 package com.ProyekPermainanOOP.blockblast.backend;
 
+import com.badlogic.gdx.Gdx;
+
 import java.util.OptionalInt;
 
 // The game and callbacks use this facade on the LibGDX application thread.
 public final class BackendFacade {
     private final AuthApiClient auth;
     private final ScoreApiClient scores;
+    private final String apiUrl;
 
     public BackendFacade(String apiUrl) {
+        this.apiUrl = apiUrl;
         ApiTransport transport = new ApiTransport(apiUrl);
         auth = new AuthApiClient(transport);
         scores = new ScoreApiClient(transport);
@@ -21,14 +25,24 @@ public final class BackendFacade {
         return username;
     }
 
+    private boolean usesTemporaryAccounts() {
+        return apiUrl.isEmpty() && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.WebGL;
+    }
+
     public void register(String username, String password, ApiCallback<String> callback) {
-        auth.register(username, password, forSession(sessionVersion, callback));
+        ApiCallback<String> guarded = forSession(sessionVersion, callback);
+        if (usesTemporaryAccounts()) {
+            TemporaryAccounts.authenticate(username, password, true, guarded);
+        } else {
+            auth.register(username, password, guarded);
+        }
     }
 
     public void login(String username, String password, ApiCallback<String> callback) {
         logout();
-        String candidate = AuthApiClient.basicAuthorization(username, password);
-        auth.login(candidate, forSession(sessionVersion, new ApiCallback<>() {
+        boolean temporary = usesTemporaryAccounts();
+        String candidate = temporary ? null : AuthApiClient.basicAuthorization(username, password);
+        ApiCallback<String> guarded = forSession(sessionVersion, new ApiCallback<>() {
             @Override
             public void onSuccess(String result) {
                 authorization = candidate;
@@ -40,7 +54,12 @@ public final class BackendFacade {
             public void onFailure(String message) {
                 callback.onFailure(message);
             }
-        }));
+        });
+        if (temporary) {
+            TemporaryAccounts.authenticate(username, password, false, guarded);
+        } else {
+            auth.login(candidate, guarded);
+        }
     }
 
     public void logout() {
@@ -50,12 +69,33 @@ public final class BackendFacade {
     }
 
     public void saveScore(int score, String requestId, ApiCallback<Integer> callback) {
+        if (usesTemporaryAccounts() && username != null) {
+            try {
+                TemporaryAccounts.saveScore(username, score);
+            } catch (RuntimeException unavailable) {
+                callback.onFailure("Skor gagal disimpan di browser.");
+                return;
+            }
+            callback.onSuccess(score);
+            return;
+        }
         if (requireLogin(callback)) {
             scores.saveScore(authorization, score, requestId, forSession(sessionVersion, callback));
         }
     }
 
     public void getLatestScore(ApiCallback<OptionalInt> callback) {
+        if (usesTemporaryAccounts() && username != null) {
+            int score;
+            try {
+                score = TemporaryAccounts.getLatestScore(username);
+            } catch (RuntimeException unavailable) {
+                callback.onFailure("Skor lokal tidak bisa dibaca.");
+                return;
+            }
+            callback.onSuccess(score < 0 ? OptionalInt.empty() : OptionalInt.of(score));
+            return;
+        }
         if (requireLogin(callback)) {
             scores.getLatestScore(authorization, forSession(sessionVersion, callback));
         }

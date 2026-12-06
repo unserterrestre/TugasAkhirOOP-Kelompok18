@@ -1,2 +1,2 @@
-// Set a public HTTPS origin, e.g. https://api.example.org. An empty value enables offline play.
+// Leave empty to use temporary accounts and scores for the browser tab.
 window.PUSAKA_API_URL = "";
