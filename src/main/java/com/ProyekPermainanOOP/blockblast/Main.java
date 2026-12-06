@@ -22,6 +22,7 @@ import com.ProyekPermainanOOP.blockblast.scoring.ScoreManager;
 import com.ProyekPermainanOOP.blockblast.tray.BlockTray;
 import com.ProyekPermainanOOP.blockblast.backend.BackendFacade;
 import com.ProyekPermainanOOP.blockblast.graphics.AccountOverlay;
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -32,6 +33,8 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
+
+import java.util.function.Supplier;
 
 public class Main extends ApplicationAdapter {
     private static final float GAME_WIDTH = 720f;
@@ -73,16 +76,28 @@ public class Main extends ApplicationAdapter {
     private int questClearedCount;
     private int questGoalCount;
 
+    private final String apiUrl;
+
+    private final Supplier<String> scoreKey;
+
+    public Main(String apiUrl, Supplier<String> scoreKey) {
+        this.apiUrl = apiUrl;
+        this.scoreKey = scoreKey;
+    }
+
     @Override
     public void create() {
-        viewport = new ExtendViewport(GAME_WIDTH, GAME_HEIGHT);
+        // The browser may be embedded in a narrow iframe. Reserve room for both HUD columns.
+        boolean web = Gdx.app.getType() == Application.ApplicationType.WebGL;
+        float webWidth = BoardMetrics.BOARD_PX + 2f * (BoardMetrics.SIDE_PANEL_W + 22f + BoardMetrics.SIDE_MARGIN);
+        viewport = new ExtendViewport(web ? webWidth : GAME_WIDTH, GAME_HEIGHT);
         boardRenderer = new BoardRenderer();
         mainMenuRenderer = new MainMenuRenderer();
         board = new Board();
         blockTray = new BlockTray(board);
         dragDropManager = new DragDropManager();
         scoreManager = ScoreManager.getInstance();
-        accountOverlay = new AccountOverlay(viewport, new BackendFacade(), () -> {
+        accountOverlay = new AccountOverlay(viewport, new BackendFacade(apiUrl), scoreKey, () -> {
             inMainMenu = true;
             gamePaused = false;
             dragDropManager.cancelDrag();
@@ -177,7 +192,19 @@ public class Main extends ApplicationAdapter {
     }
 
     private void setupInputProcessor() {
-        Gdx.input.setInputProcessor(new InputMultiplexer(accountOverlay.input(), new InputAdapter() {
+        Gdx.input.setInputProcessor(new InputMultiplexer(new InputAdapter() {
+            @Override
+            public boolean touchDown(int x, int y, int pointer, int button) {
+                musicPlayer.start();
+                return false;
+            }
+
+            @Override
+            public boolean keyDown(int keycode) {
+                musicPlayer.start();
+                return false;
+            }
+        }, accountOverlay.input(), new InputAdapter() {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 if (accountOverlay.isFormOpen()) {
@@ -230,7 +257,7 @@ public class Main extends ApplicationAdapter {
                     }
 
                     if (MainMenuRenderer.BTN_EXIT.contains(worldPos.x, worldPos.y)) {
-                        Gdx.app.exit();
+                        exitGame();
                         return true;
                     }
 
@@ -483,7 +510,7 @@ public class Main extends ApplicationAdapter {
                         return true;
                     }
                     if (keycode == Input.Keys.ESCAPE) {
-                        Gdx.app.exit();
+                        exitGame();
                         return true;
                     }
                     return true;
@@ -527,6 +554,16 @@ public class Main extends ApplicationAdapter {
         }));
     }
 
+    private void exitGame() {
+        if (Gdx.app.getType() == Application.ApplicationType.WebGL) {
+            inMainMenu = true;
+            gamePaused = false;
+            dragDropManager.cancelDrag();
+        } else {
+            Gdx.app.exit();
+        }
+    }
+
     private void handlePauseMenuClick(float x, float y) {
         if (x >= BoardMetrics.PAUSE_BTN_X && x <= BoardMetrics.PAUSE_BTN_X + BoardMetrics.PAUSE_BTN_W) {
             for (int i = 0; i < BoardMetrics.PAUSE_BTN_COUNT; i++) {
@@ -542,7 +579,7 @@ public class Main extends ApplicationAdapter {
                     } else if (i == 3) {
                         cycleGameMode();
                     } else if (i == 4) {
-                        Gdx.app.exit();
+                        exitGame();
                     }
                     return;
                 }
@@ -831,6 +868,9 @@ public class Main extends ApplicationAdapter {
         }
         if (achievementListRenderer != null) {
             achievementListRenderer.dispose();
+        }
+        if (soundManager != null) {
+            soundManager.dispose();
         }
         GameAssets.dispose();
         System.out.println("Game ditutup.");

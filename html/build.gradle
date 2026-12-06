@@ -1,0 +1,73 @@
+plugins {
+    id 'base'
+}
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    gwtCompiler
+}
+
+dependencies {
+    gwtCompiler "com.badlogicgames.gdx:gdx-backend-gwt:${rootProject.gdxVersion}"
+    gwtCompiler "com.badlogicgames.gdx:gdx-backend-gwt:${rootProject.gdxVersion}:sources"
+    gwtCompiler "com.badlogicgames.gdx:gdx:${rootProject.gdxVersion}:sources"
+    gwtCompiler 'org.gwtproject:gwt-dev:2.11.0'
+    gwtCompiler 'org.gwtproject:gwt-codeserver:2.11.0'
+}
+
+def module = 'com.ProyekPermainanOOP.blockblast.Pusaka'
+def webDir = layout.buildDirectory.dir('web')
+def devDir = layout.buildDirectory.dir('web-dev')
+def sourcePaths = files('src/main/java', rootProject.file('src/main/java'))
+
+tasks.register('compileGwt', JavaExec) {
+    inputs.dir('src/main/webapp')
+    classpath = configurations.gwtCompiler + sourcePaths
+    mainClass = 'com.google.gwt.dev.Compiler'
+    maxHeapSize = '2g'
+    jvmArgs '-Dfile.encoding=UTF-8'
+    inputs.files(sourcePaths, rootProject.file('assets'))
+    outputs.dir(webDir)
+    doFirst {
+        delete webDir
+        copy {
+            from 'src/main/webapp'
+            into webDir
+        }
+    }
+    args '-strict', '-sourceLevel', '11', '-localWorkers', '2',
+            '-war', webDir.get().asFile, '-workDir', layout.buildDirectory.dir('gwt-work').get().asFile, module
+}
+
+def prepareDev = tasks.register('prepareDev', Sync) {
+    dependsOn compileGwt
+    from webDir
+    into devDir
+}
+
+tasks.register('superDev', JavaExec) {
+    dependsOn prepareDev
+    classpath = configurations.gwtCompiler + sourcePaths
+    mainClass = 'com.google.gwt.dev.codeserver.CodeServer'
+    maxHeapSize = '2g'
+    jvmArgs '-Dfile.encoding=UTF-8'
+    args '-sourceLevel', '11', '-launcherDir', devDir.get().asFile,
+            '-workDir', layout.buildDirectory.dir('gwt-superdev').get().asFile, module
+    doFirst {
+        layout.buildDirectory.dir('gwt-superdev').get().asFile.mkdirs()
+    }
+}
+
+tasks.register('dist', Zip) {
+    dependsOn compileGwt
+    from(webDir) {
+        exclude 'WEB-INF/**', '**/*.java', '**/*.symbolMap', '**/*.map', '**/*.gwt.rpc'
+    }
+    destinationDirectory = rootProject.layout.projectDirectory.dir('dist')
+    archiveFileName = 'Pusaka-Mahjong-HTML5-itchio.zip'
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+}

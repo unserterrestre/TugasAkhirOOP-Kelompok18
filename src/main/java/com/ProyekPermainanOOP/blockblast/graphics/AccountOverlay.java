@@ -25,10 +25,11 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 
 import java.nio.charset.StandardCharsets;
 import java.util.OptionalInt;
-import java.util.UUID;
+import java.util.function.Supplier;
 
 public final class AccountOverlay implements Disposable {
     private final BackendFacade backend;
+    private final Supplier<String> scoreKey;
     private final Stage stage;
     private final Texture pixel;
     private final BitmapFont font = VectorFontFactory.createHudFont();
@@ -56,8 +57,9 @@ public final class AccountOverlay implements Disposable {
     private String roundOwner;
     private ScoreSubmission submission;
 
-    public AccountOverlay(Viewport viewport, BackendFacade backend, Runnable returnToMenu) {
+    public AccountOverlay(Viewport viewport, BackendFacade backend, Supplier<String> scoreKey, Runnable returnToMenu) {
         this.backend = backend;
+        this.scoreKey = scoreKey;
         stage = new Stage(viewport);
         Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pixmap.setColor(Color.WHITE);
@@ -144,7 +146,10 @@ public final class AccountOverlay implements Disposable {
             return;
         }
 
-        submission = new ScoreSubmission(score);
+        if (submission != null) {
+            return;
+        }
+        submission = new ScoreSubmission(score, scoreKey.get());
         save();
     }
 
@@ -219,17 +224,26 @@ public final class AccountOverlay implements Disposable {
         confirmation = null;
     }
 
+    private static boolean isBlank(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            if (!Character.isWhitespace(value.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void submit() {
         if (submitting) {
             return;
         }
-        String name = username.getText().strip();
+        String name = username.getText().trim();
         String secret = password.getText();
         if (!name.matches("[A-Za-z0-9_]{3,40}")) {
             formStatus.setText("Username harus 3-40 karakter (huruf, angka, atau garis bawah).");
             return;
         }
-        if (secret.isBlank() || (registering && (secret.length() < 8
+        if (isBlank(secret) || (registering && (secret.length() < 8
                 || secret.getBytes(StandardCharsets.UTF_8).length > 72))) {
             formStatus.setText(registering ? "Gunakan minimal 8 karakter."
                     : "Masukkan password.");
@@ -363,13 +377,14 @@ public final class AccountOverlay implements Disposable {
 
     private static final class ScoreSubmission {
         private final int score;
-        private final UUID key = UUID.randomUUID();
+        private final String key;
         private boolean sending;
         private boolean failed;
         private boolean saved;
 
-        private ScoreSubmission(int score) {
+        private ScoreSubmission(int score, String key) {
             this.score = score;
+            this.key = key;
         }
     }
 }

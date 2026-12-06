@@ -1,1 +1,3 @@
 rootProject.name = 'Pusaka-Mahjong'
+
+include 'html'

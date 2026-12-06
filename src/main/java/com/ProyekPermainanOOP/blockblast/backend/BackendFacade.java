@@ -1,13 +1,17 @@
 package com.ProyekPermainanOOP.blockblast.backend;
 
 import java.util.OptionalInt;
-import java.util.UUID;
 
 // The game and callbacks use this facade on the LibGDX application thread.
 public final class BackendFacade {
-    private final ApiTransport transport = new ApiTransport();
-    private final AuthApiClient auth = new AuthApiClient(transport);
-    private final ScoreApiClient scores = new ScoreApiClient(transport);
+    private final AuthApiClient auth;
+    private final ScoreApiClient scores;
+
+    public BackendFacade(String apiUrl) {
+        ApiTransport transport = new ApiTransport(apiUrl);
+        auth = new AuthApiClient(transport);
+        scores = new ScoreApiClient(transport);
+    }
 
     private String authorization;
     private String username;
@@ -45,7 +49,7 @@ public final class BackendFacade {
         username = null;
     }
 
-    public void saveScore(int score, UUID requestId, ApiCallback<Integer> callback) {
+    public void saveScore(int score, String requestId, ApiCallback<Integer> callback) {
         if (requireLogin(callback)) {
             scores.saveScore(authorization, score, requestId, forSession(sessionVersion, callback));
         }

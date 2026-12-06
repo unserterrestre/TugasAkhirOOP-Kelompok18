@@ -1,0 +1,7 @@
+<module rename-to="pusaka">
+    <inherits name="com.badlogic.gdx.backends.gdx_backends_gwt" />
+    <entry-point class="com.ProyekPermainanOOP.blockblast.web.GwtLauncher" />
+    <source path="" excludes="desktop/**" />
+    <set-configuration-property name="gdx.assetpath" value="../assets/" />
+    <set-configuration-property name="gdx.assetoutputpath" value="build/web/" />
+</module>

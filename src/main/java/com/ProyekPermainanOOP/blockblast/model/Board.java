@@ -7,6 +7,7 @@ import com.ProyekPermainanOOP.blockblast.synergy.SynergyResult;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -61,7 +62,7 @@ public class Board {
     public int[][] getGridSnapshot() {
         int[][] snapshot = new int[SIZE][SIZE];
         for (int r = 0; r < SIZE; r++) {
-            snapshot[r] = grid[r].clone();
+            snapshot[r] = Arrays.copyOf(grid[r], grid[r].length);
         }
         return snapshot;
     }
@@ -261,7 +262,7 @@ public class Board {
         boolean specialTriggered = synergyResult.isTriggered();
         boolean[][] snapshotToClear = new boolean[SIZE][SIZE];
         for (int r = 0; r < SIZE; r++) {
-            snapshotToClear[r] = toClear[r].clone();
+            snapshotToClear[r] = Arrays.copyOf(toClear[r], toClear[r].length);
         }
 
         for (int r = 0; r < SIZE; r++) {
@@ -342,7 +343,7 @@ public class Board {
     public CellSealState[][] getSealSnapshot() {
         CellSealState[][] snapshot = new CellSealState[SIZE][SIZE];
         for (int r = 0; r < SIZE; r++) {
-            snapshot[r] = sealGrid[r].clone();
+            snapshot[r] = Arrays.copyOf(sealGrid[r], sealGrid[r].length);
         }
         return snapshot;
     }
@@ -353,7 +354,7 @@ public class Board {
         }
         for (int r = 0; r < SIZE; r++) {
             if (snapshot[r] != null && snapshot[r].length == SIZE) {
-                sealGrid[r] = snapshot[r].clone();
+                sealGrid[r] = Arrays.copyOf(snapshot[r], snapshot[r].length);
             }
         }
     }
@@ -368,7 +369,7 @@ public class Board {
             }
         }
         for (int r = 0; r < SIZE; r++) {
-            grid[r] = snapshot[r].clone();
+            grid[r] = Arrays.copyOf(snapshot[r], snapshot[r].length);
             for (int c = 0; c < SIZE; c++) {
                 placementGrid[r][c] = (snapshot[r][c] > 0) ? nextPlacementId : 0;
                 if (snapshot[r][c] == 0) {

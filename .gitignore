@@ -10,11 +10,21 @@
 /.tmp/
 **/build/
 
+# Intellij Idea
+.idea/workspace.xml
+.idea/gradle.xml
+.idea/vcs.xml
+*.iml
+
 # Local database
 **/data/*.mv.db
 **/data/*.lock.db
 **/data/*.trace.db
 
 # Local environment and archives
+.env
+.env.*
 *.log
 /backend/backend.zip
+/dist/Pusaka-Mahjong-HTML5-itchio.zip
+/dist/Pusaka-Mahjong-HTML5/

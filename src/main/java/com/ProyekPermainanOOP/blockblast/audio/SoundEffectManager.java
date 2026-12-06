@@ -1,22 +1,20 @@
 package com.ProyekPermainanOOP.blockblast.audio;
 
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.Clip;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.utils.ObjectMap;
 
-public class SoundEffectManager {
-
-    private static SoundEffectManager instance;
+public class SoundEffectManager implements Disposable {
+    private static final SoundEffectManager INSTANCE = new SoundEffectManager();
+    private final ObjectMap<String, Sound> sounds = new ObjectMap<>();
     private boolean enabled = true;
 
     private SoundEffectManager() {
     }
 
     public static SoundEffectManager getInstance() {
-        if (instance == null) {
-            instance = new SoundEffectManager();
-        }
-        return instance;
+        return INSTANCE;
     }
 
     public void setEnabled(boolean enabled) {
@@ -28,52 +26,45 @@ public class SoundEffectManager {
     }
 
     public void playPlaceSound() {
-        playTone(320.0, 55, 0.22);
+        play("place");
     }
 
     public void playClearSound(int comboLevel) {
-        double baseFreq = 440.0 * Math.pow(1.12, Math.min(8, Math.max(0, comboLevel - 1)));
-        playTone(baseFreq, 130, 0.30);
+        play("clear-" + Math.min(8, Math.max(0, comboLevel - 1)));
     }
 
     public void playPowerUpSound() {
-        playTone(660.0, 180, 0.35);
+        play("power");
     }
 
     public void playLifeLostSound() {
-        playTone(190.0, 210, 0.32);
+        play("life-lost");
     }
 
     public void playUndoSound() {
-        playTone(390.0, 90, 0.24);
+        play("undo");
     }
 
-    private void playTone(double frequency, int durationMs, double volume) {
+    private void play(String name) {
         if (!enabled) {
             return;
         }
-        Thread toneThread = new Thread(() -> {
-            try {
-                float sampleRate = 22050f;
-                int numSamples = (int) ((durationMs / 1000.0) * sampleRate);
-                byte[] buffer = new byte[numSamples * 2];
-
-                for (int i = 0; i < numSamples; i++) {
-                    double envelope = 1.0 - ((double) i / numSamples);
-                    double angle = 2.0 * Math.PI * i * frequency / sampleRate;
-                    short val = (short) (Math.sin(angle) * 32767.0 * volume * envelope);
-                    buffer[2 * i] = (byte) (val & 0xFF);
-                    buffer[2 * i + 1] = (byte) ((val >> 8) & 0xFF);
-                }
-
-                AudioFormat format = new AudioFormat(sampleRate, 16, 1, true, false);
-                Clip clip = AudioSystem.getClip();
-                clip.open(format, buffer, 0, buffer.length);
-                clip.start();
-            } catch (Exception ignored) {
+        try {
+            if (!sounds.containsKey(name)) {
+                sounds.put(name, Gdx.audio.newSound(Gdx.files.internal("audio/" + name + ".wav")));
             }
-        });
-        toneThread.setDaemon(true);
-        toneThread.start();
+            sounds.get(name).play();
+        } catch (RuntimeException failure) {
+            Gdx.app.log("Audio", "Efek suara tidak tersedia: " + name);
+        }
+    }
+
+    @Override
+    public void dispose() {
+        for (Sound sound : sounds.values()) {
+            sound.dispose();
+        }
+        sounds.clear();
+        enabled = true;
     }
 }
